@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Canopy Tents | AI Support Demo</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 18px;background:#f5f7fa;color:#172033}
+main{background:white;border:1px solid #dce2ea;border-radius:16px;padding:24px}
+h1{margin-top:0}#log{min-height:220px;max-height:420px;overflow:auto;background:#f7f9fc;border-radius:12px;padding:14px}
+.msg{padding:10px 12px;border-radius:10px;margin:8px 0;white-space:pre-wrap}.user{background:#e6f0ff}.bot{background:#e9f7ef}
+input{width:72%;padding:12px;border:1px solid #bac5d3;border-radius:8px}button{padding:12px 16px;border:0;border-radius:8px;background:#183d70;color:white;cursor:pointer;margin:4px}
+small{color:#596579}.row{margin-top:12px}
+</style></head>
+<body><main>
+<h1>⛺ The Canopy Tents — AI Support</h1>
+<p>Local prototype. Ask about tents, products, prices or store policies.</p>
+<div id="log" aria-live="polite"></div>
+<div class="row"><input id="question" placeholder="Ask a question..." autocomplete="off"><button onclick="send()">Send</button></div>
+<div class="row"><button onclick="startVoice()">🎙 Speak</button><button onclick="sync()">Sync store catalogue</button></div>
+<p><small id="status">Local Ollama model via FastAPI. Browser speech features depend on browser support.</small></p>
+</main>
+<script>
+const log=document.getElementById('log'), input=document.getElementById('question'), status=document.getElementById('status');
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=(who==='user'?'You: ':'Agent: ')+text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+async function send(text){const q=(text||input.value).trim();if(!q)return;input.value='';add(q,'user');status.textContent='Thinking...';
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const data=await r.json();add(data.answer,'bot');if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(data.answer));}status.textContent='Ready.';}
+catch(e){status.textContent='Could not reach the local API. Is FastAPI running?';}}
+input.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Speech recognition unsupported here. Try Chrome.';return;}const rec=new SR();rec.lang='en-US';rec.onresult=e=>send(e.results[0][0].transcript);rec.onerror=()=>status.textContent='Could not hear you. Try again.';rec.start();status.textContent='Listening...';}
+async function sync(){status.textContent='Importing public store pages...';try{const r=await fetch('/api/sync',{method:'POST'});const d=await r.json();status.textContent='Sync complete: '+d.indexed+' pages indexed, '+d.skipped+' skipped. '+d.note;}catch(e){status.textContent='Sync failed. Check the API terminal.';}}
+</script></body></html>
